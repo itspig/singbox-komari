@@ -30,6 +30,8 @@ RUN chmod +x /app/entrypoint.sh
 EXPOSE 8181
 ENV PORT=8181 \
     WSPATH=api/v3/download.getFile \
-    MAX_EARLY_DATA=2048
+    MAX_EARLY_DATA=2048 \
+    DOH_URL=https://dns.google/dns-query \
+    DNS_STRATEGY=ipv4_only
 
 ENTRYPOINT ["/app/entrypoint.sh"]

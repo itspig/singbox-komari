@@ -8,9 +8,53 @@ WSPATH="${WSPATH:-api/v3/download.getFile}"
 WSPATH="$(printf '%s' "$WSPATH" | sed 's#^/*##; s#/*$##')"
 MAX_EARLY_DATA="${MAX_EARLY_DATA:-2048}"
 
+# === DoH resolver for outbound domain resolution ===
+# Default: Google DoH. Set DOH_URL="" to disable (use system DNS via bootstrap).
+# Examples:
+#   https://dns.google/dns-query
+#   https://dns.nextdns.io/1fffaa/Scaleway
+DOH_URL="${DOH_URL:-https://dns.google/dns-query}"
+DNS_STRATEGY="${DNS_STRATEGY:-ipv4_only}"   # ipv4_only / ipv6_only / prefer_ipv4 / prefer_ipv6
+
+# sing-box 1.14 HTTPS DNS server: `server` is the HOST (no scheme), `path` is separate.
+# Parse DOH_URL (https://host/path) into host + path with pure shell.
+DOH_HOST=""
+DOH_PATH="/dns-query"
+if [ -n "$DOH_URL" ]; then
+  _tmp="${DOH_URL#*://}"          # strip scheme
+  DOH_HOST="${_tmp%%/*}"           # host[:port]
+  case "$_tmp" in
+    */*) DOH_PATH="/${_tmp#*/}" ;; # rest as path
+    *)   DOH_PATH="/dns-query" ;;
+  esac
+  echo "[entrypoint] DoH host=${DOH_HOST} path=${DOH_PATH}" >&2
+fi
+
+DNS_BLOCK=""
+if [ -n "$DOH_URL" ]; then
+DNS_BLOCK="\"dns\": {
+    \"servers\": [
+      { \"type\": \"local\", \"tag\": \"bootstrap\" },
+      { \"type\": \"https\", \"tag\": \"doh\", \"server\": \"${DOH_HOST}\", \"path\": \"${DOH_PATH}\", \"domain_resolver\": \"bootstrap\" }
+    ],
+    \"strategy\": \"${DNS_STRATEGY}\"
+  },"
+else
+DNS_BLOCK="\"dns\": {
+    \"servers\": [ { \"type\": \"local\", \"tag\": \"bootstrap\" } ],
+    \"strategy\": \"${DNS_STRATEGY}\"
+  },"
+fi
+
+ROUTE_RESOLVER=""
+if [ -n "$DOH_URL" ]; then
+  ROUTE_RESOLVER='"default_domain_resolver": "doh",'
+fi
+
 cat > /etc/sing-box/config.json <<EOF
 {
   "log": { "level": "info", "timestamp": true },
+  ${DNS_BLOCK}
   "inbounds": [{
     "type": "vless",
     "tag": "vless-in",
@@ -28,7 +72,11 @@ cat > /etc/sing-box/config.json <<EOF
   }],
   "outbounds": [
     { "type": "direct", "tag": "direct" }
-  ]
+  ],
+  "route": {
+    ${ROUTE_RESOLVER}
+    "rules": []
+  }
 }
 EOF
 

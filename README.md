@@ -18,6 +18,8 @@ Node.js 版 node-ws 在 70mvCPU 的极小配额下 V8/GC 突发频繁触发 CPU 
 | `PORT` | | 8181 | 监听端口（Scaleway 注入） |
 | `WSPATH` | | `api/v3/download.getFile` | WS 路径，不带 `/` |
 | `MAX_EARLY_DATA` | | 2048 | early data 字节数 |
+| `DOH_URL` | | `https://dns.google/dns-query` | 服务端出站域名的 DoH 解析器（RFC 8484）；设为空字符串则改用系统 DNS |
+| `DNS_STRATEGY` | | `ipv4_only` | DNS 策略：`ipv4_only` / `ipv6_only` / `prefer_ipv4` / `prefer_ipv6` |
 | `AGENT_ENDPOINT` | | — | Komari 面板地址（如 `https://komari.example.com`）；留空则不启动 agent |
 | `AGENT_TOKEN` | | — | Komari 节点 token |
 | `AGENT_INTERVAL` | | 官方默认 | 上报间隔（秒） |
